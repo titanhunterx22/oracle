@@ -1,3 +1,9 @@
+# ORACLE 1.8.2
+
+- Fixed Creative Studio's local-service origin validation to recognise Edge's extension origin forms as well as standard Chromium origins.
+- Split connection rejection diagnostics so the companion window reports whether Edge's origin was unrecognised or the extension and companion versions do not match.
+- Expanded the Windows companion smoke test to verify each supported extension-origin format before packaging.
+
 # ORACLE 1.8.1
 
 - Rebuilt the Windows Creative Studio companion as a self-contained PyInstaller application. The downloaded companion now includes its own private Python runtime, OpenVINO GenAI, OpenVINO Runtime, Tokenizers and required libraries; end users no longer need to install Python, pip or Node.js.
