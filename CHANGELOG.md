@@ -1,3 +1,9 @@
+# ORACLE 1.8.3
+
+- Fixed Edge Creative Studio connection checks when Edge omits the Origin header on extension-originated GET requests covered by the extension's local host permission.
+- Origin-less requests are accepted only for read-only GET endpoints with the exact ORACLE client header and loopback Host; OPTIONS and state-changing POST requests still require a recognised extension Origin.
+- Added explicit companion engine version reporting and a CI test for the guarded Origin-less GET path.
+
 # ORACLE 1.8.2
 
 - Fixed Creative Studio's local-service origin validation to recognise Edge's extension origin forms as well as standard Chromium origins.
