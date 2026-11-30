@@ -5,6 +5,7 @@ This is a **self-contained Windows application** for ORACLE's Creative Studio. I
 ## Hardware and model
 
 - Runtime: OpenVINO GenAI 2026.4.1.0
+- Companion engine: ORACLE 1.8.3
 - Model: OpenVINO/stable-diffusion-v1-5-int8-ov
 - Model format: Stable Diffusion 1.5, OpenVINO IR, INT8 compressed weights
 - Initial output: 512 × 512, one image per generation
@@ -24,7 +25,7 @@ The model weights are about 2.3 GB on Hugging Face and are not bundled in the Wi
 
 ## Edge connection and security
 
-OpenVINO does not run inside Edge. The extension communicates with this bundled Windows application at http://127.0.0.1:8765. The service binds only to IPv4 loopback, validates the request Host and Chromium extension Origin, requires the ORACLE client header, and does not enable wildcard CORS. The extension has a narrowly scoped host permission for this local port. No experimental Edge flags are required.
+OpenVINO does not run inside Edge. The extension communicates with this bundled Windows application at http://127.0.0.1:8765. The service binds only to IPv4 loopback and validates the Host header. Explicit Chromium extension Origins are required for preflight and state-changing POST requests. Edge/Chromium may omit Origin on an extension GET when the extension has host permission for this local endpoint, so read-only GET requests are also accepted without Origin only when the exact ORACLE client header is present and the Host is the local loopback service. Requests from ordinary webpages with a foreign Origin, and requests without the ORACLE marker, are rejected. The service does not enable wildcard CORS. The extension has a narrowly scoped host permission for this local port. No experimental Edge flags are required.
 
 ## Local files
 
