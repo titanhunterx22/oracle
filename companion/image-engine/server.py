@@ -14,7 +14,9 @@ os.environ.setdefault("DO_NOT_TRACK", "1")
 HOST, PORT = "127.0.0.1", 8765
 MODEL_ID = "OpenVINO/stable-diffusion-v1-5-int8-ov"
 CLIENT_HEADER, CLIENT_VALUE = "X-ORACLE-Client", "oracle-creative-studio-v1"
-EXTENSION_ORIGIN = re.compile(r"^(?:chrome|edge)-extension://[a-p]{32}$")
+# Edge can expose Chromium extension pages under extension://; keep each accepted
+# scheme explicit and require the standard 32-character extension ID format.
+EXTENSION_ORIGIN = re.compile(r"^(?:(?:chrome|edge)-extension|extensions?)://[a-p]{32}$")
 LOCAL_ROOT = Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "ORACLE" / "CreativeStudio"
 MODEL_DIR, GALLERY_DIR = LOCAL_ROOT / "models" / "stable-diffusion-v1-5-int8-ov", LOCAL_ROOT / "gallery"
 GALLERY_DIR.mkdir(parents=True, exist_ok=True)
@@ -189,8 +191,34 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
     def _blocked(self):
         origin = self._origin()
-        if not origin or self.headers.get(CLIENT_HEADER) != CLIENT_VALUE:
-            self._json(403,{"ok":False,"error":"Request rejected. Only the installed ORACLE browser extension can access this local service."},origin)
+        host = self.headers.get("Host", "")
+        client = self.headers.get(CLIENT_HEADER, "")
+        if not origin:
+            print(
+                "[ORACLE Creative Studio] Rejected request: unrecognised extension Origin "
+                + repr(self.headers.get("Origin", ""))
+                + " or Host "
+                + repr(host),
+                flush=True,
+            )
+            self._json(403, {
+                "ok": False,
+                "error": "Edge sent an extension origin this Creative Studio build does not recognise. Update the companion app to the matching ORACLE release.",
+            }, None)
+            return None
+        if client != CLIENT_VALUE:
+            print(
+                "[ORACLE Creative Studio] Rejected request: missing or mismatched "
+                + CLIENT_HEADER
+                + " header (present="
+                + str(bool(client))
+                + "). Update ORACLE and the companion app from the same release.",
+                flush=True,
+            )
+            self._json(403, {
+                "ok": False,
+                "error": "The ORACLE browser extension and Creative Studio companion are from different releases. Update both to ORACLE 1.8.2.",
+            }, origin)
             return None
         return origin
     def do_OPTIONS(self):
