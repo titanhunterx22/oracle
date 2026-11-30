@@ -1271,7 +1271,7 @@
     $('#creativePrepare').disabled = active || data.stage === 'downloading' || data.stage === 'loading';
     const generationRunning = !!(data.job && data.job.state === 'running');
     $('#creativeGenerate').disabled = !active || generationRunning;
-    $('#creativeEngineDevice').textContent = 'OpenVINO GenAI · ' + (data.device || 'device not selected') + (data.gpu_available ? ' · Intel GPU detected' : ' · CPU fallback available');
+    $('#creativeEngineDevice').textContent = 'OpenVINO GenAI · ' + (data.device || 'device not selected') + (data.gpu_available ? ' · Intel GPU detected' : ' · CPU fallback available') + (data.service_version ? ' · Engine ' + data.service_version : '');
     if (data.job && data.job.state === 'running') {
       $('#creativeProgress').hidden = false;
       $('#creativeProgressLabel').textContent = 'Generating on ' + (data.device || 'local device');
