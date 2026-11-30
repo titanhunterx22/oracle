@@ -65,29 +65,38 @@ jobs:
         shell: pwsh
         run: |
           $Exe = Join-Path (Get-Location) "dist/ORACLE-Creative-Studio/ORACLE-Creative-Studio.exe"
-          $Headers = @{
-            "Origin" = "edge-extension://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
-            "X-ORACLE-Client" = "oracle-creative-studio-v1"
-          }
           $Process = Start-Process -FilePath $Exe -WorkingDirectory (Split-Path $Exe) -PassThru -WindowStyle Hidden
           try {
-            $Health = $null
-            for ($Attempt = 0; $Attempt -lt 60; $Attempt++) {
-              Start-Sleep -Seconds 1
-              try {
-                $Health = Invoke-RestMethod -Uri "http://127.0.0.1:8765/api/health" -Headers $Headers -TimeoutSec 10
-                break
-              } catch {
-                if ($Process.HasExited) {
-                  throw "The bundled image engine exited before its health check. Exit code: $($Process.ExitCode)"
+            # Test all extension-origin forms seen across Chromium-based Edge builds.
+            foreach ($Origin in @(
+              "chrome-extension://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "edge-extension://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "extension://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "extensions://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            )) {
+              $Headers = @{
+                "Origin" = $Origin
+                "X-ORACLE-Client" = "oracle-creative-studio-v1"
+              }
+              $Health = $null
+              for ($Attempt = 0; $Attempt -lt 60; $Attempt++) {
+                Start-Sleep -Seconds 1
+                try {
+                  $Health = Invoke-RestMethod -Uri "http://127.0.0.1:8765/api/health" -Headers $Headers -TimeoutSec 10
+                  break
+                } catch {
+                  if ($Process.HasExited) {
+                    throw "The bundled image engine exited before its health check. Exit code: $($Process.ExitCode)"
+                  }
                 }
               }
-            }
-            if (-not $Health -or -not $Health.runtime_ready -or -not $Health.genai_available) {
-              throw "Bundled OpenVINO/OpenVINO GenAI runtime health check failed."
-            }
-            if (-not $Health.devices -or $Health.devices.Count -lt 1) {
-              throw "The bundled OpenVINO runtime did not detect any execution devices."
+              if (-not $Health -or -not $Health.runtime_ready -or -not $Health.genai_available) {
+                throw "Bundled OpenVINO/OpenVINO GenAI runtime health check failed for origin $Origin."
+              }
+              if (-not $Health.devices -or $Health.devices.Count -lt 1) {
+                throw "The bundled OpenVINO runtime did not detect any execution devices."
+              }
+              Write-Host "Accepted extension origin: $Origin"
             }
             Write-Host ("Bundled OpenVINO runtime OK. Version: {0}; devices: {1}" -f $Health.openvino_version, ($Health.devices -join ", "))
           } finally {
