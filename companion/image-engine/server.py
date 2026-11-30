@@ -11,6 +11,7 @@ from urllib.parse import parse_qs, urlsplit
 
 os.environ.setdefault("HF_HUB_DISABLE_TELEMETRY", "1")
 os.environ.setdefault("DO_NOT_TRACK", "1")
+APP_VERSION = "1.8.3"
 HOST, PORT = "127.0.0.1", 8765
 MODEL_ID = "OpenVINO/stable-diffusion-v1-5-int8-ov"
 CLIENT_HEADER, CLIENT_VALUE = "X-ORACLE-Client", "oracle-creative-studio-v1"
@@ -164,14 +165,20 @@ def generate_worker(job_id, prompt, negative_prompt, steps):
         _generation_lock.release()
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "ORACLE-Creative-Engine/1.0"
+    server_version = "ORACLE-Creative-Engine/" + APP_VERSION
     def log_message(self, fmt, *args):
         print("[ORACLE Creative Studio] " + (fmt % args), flush=True)
     def _origin(self):
-        origin = self.headers.get("Origin", "")
-        if not EXTENSION_ORIGIN.fullmatch(origin):
-            return None
+        # Edge/Chromium may omit Origin on GET requests initiated by an
+        # extension that has an explicit host permission for this loopback
+        # service. An empty string means "no Origin header"; None means that
+        # the supplied origin or Host is not trusted.
+        origin = self.headers.get("Origin", "").strip()
         if self.headers.get("Host", "") not in (f"{HOST}:{PORT}", f"localhost:{PORT}"):
+            return None
+        if not origin:
+            return ""
+        if not EXTENSION_ORIGIN.fullmatch(origin):
             return None
         return origin
     def _cors(self, origin):
@@ -189,11 +196,11 @@ class Handler(BaseHTTPRequestHandler):
         self._cors(origin)
         self.end_headers()
         self.wfile.write(body)
-    def _blocked(self):
+    def _blocked(self, allow_originless_get=False):
         origin = self._origin()
         host = self.headers.get("Host", "")
         client = self.headers.get(CLIENT_HEADER, "")
-        if not origin:
+        if origin is None:
             print(
                 "[ORACLE Creative Studio] Rejected request: unrecognised extension Origin "
                 + repr(self.headers.get("Origin", ""))
@@ -203,7 +210,19 @@ class Handler(BaseHTTPRequestHandler):
             )
             self._json(403, {
                 "ok": False,
-                "error": "Edge sent an extension origin this Creative Studio build does not recognise. Update the companion app to the matching ORACLE release.",
+                "error": "Edge sent an unrecognised extension Origin or local Host. Check that the current ORACLE extension and Creative Studio companion are installed.",
+            }, None)
+            return None
+        if not origin and not allow_originless_get:
+            print(
+                "[ORACLE Creative Studio] Rejected request: this "
+                + self.command
+                + " requires an explicit Edge extension Origin.",
+                flush=True,
+            )
+            self._json(403, {
+                "ok": False,
+                "error": "An explicit ORACLE extension Origin is required for this operation. Refresh the ORACLE dashboard and try again.",
             }, None)
             return None
         if client != CLIENT_VALUE:
@@ -212,14 +231,18 @@ class Handler(BaseHTTPRequestHandler):
                 + CLIENT_HEADER
                 + " header (present="
                 + str(bool(client))
-                + "). Update ORACLE and the companion app from the same release.",
+                + ").",
                 flush=True,
             )
             self._json(403, {
                 "ok": False,
-                "error": "The ORACLE browser extension and Creative Studio companion are from different releases. Update both to ORACLE 1.8.2.",
-            }, origin)
+                "error": "The ORACLE browser extension and Creative Studio companion do not match. Update both to ORACLE 1.8.3.",
+            }, origin or None)
             return None
+        # A missing Origin is accepted only for read-only GET requests with
+        # the exact ORACLE client marker and a loopback Host. Browser page
+        # requests with foreign origins still fail the extension-origin check,
+        # and state-changing POSTs/options continue to require explicit Origin.
         return origin
     def do_OPTIONS(self):
         origin = self._origin()
@@ -231,8 +254,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Length","0")
         self.end_headers()
     def do_GET(self):
-        origin = self._blocked()
-        if not origin: return
+        origin = self._blocked(allow_originless_get=True)
+        if origin is None: return
         parsed = urlsplit(self.path)
         query = parse_qs(parsed.query)
         if parsed.path == "/api/health":
@@ -285,7 +308,7 @@ class Handler(BaseHTTPRequestHandler):
         self._json(404,{"ok":False,"error":"Unknown endpoint."},origin)
     def do_POST(self):
         origin = self._blocked()
-        if not origin: return
+        if origin is None: return
         length = int(self.headers.get("Content-Length","0") or 0)
         if length <= 0 or length > 12000:
             self._json(413,{"ok":False,"error":"Request body is empty or too large."},origin); return
@@ -324,7 +347,7 @@ def main():
     server = ThreadingHTTPServer((HOST,PORT),Handler)
     server.daemon_threads = True
     update_state(stage="idle", message="Local service is running. Prepare the image model from ORACLE Creative Studio when you are ready.")
-    print("ORACLE Creative Studio local engine is listening on http://" + HOST + ":" + str(PORT),flush=True)
+    print("ORACLE Creative Studio v" + APP_VERSION + " local engine is listening on http://" + HOST + ":" + str(PORT),flush=True)
     print("Model and gallery data: " + str(LOCAL_ROOT),flush=True)
     print("Keep this window open while using Creative Studio. Press Ctrl+C to stop.",flush=True)
     try: server.serve_forever(poll_interval=0.5)
