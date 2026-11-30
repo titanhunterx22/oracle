@@ -98,7 +98,26 @@ jobs:
               }
               Write-Host "Accepted extension origin: $Origin"
             }
+            Write-Host ("Accepted extension origin: {0}" -f $Origin)
             Write-Host ("Bundled OpenVINO runtime OK. Version: {0}; devices: {1}" -f $Health.openvino_version, ($Health.devices -join ", "))
+            # Edge may omit Origin on extension GETs when host_permissions
+            # authorises this loopback endpoint. Verify the guarded fallback:
+            # GET without Origin is accepted only with the ORACLE marker.
+            $MarkerOnly = @{ "X-ORACLE-Client" = "oracle-creative-studio-v1" }
+            $OriginlessHealth = Invoke-RestMethod -Uri "http://127.0.0.1:8765/api/health" -Headers $MarkerOnly -TimeoutSec 10
+            if (-not $OriginlessHealth -or -not $OriginlessHealth.runtime_ready) {
+              throw "The origin-less Edge extension GET fallback failed."
+            }
+            $RejectedWithoutMarker = $false
+            try {
+              Invoke-RestMethod -Uri "http://127.0.0.1:8765/api/health" -TimeoutSec 10 -ErrorAction Stop | Out-Null
+            } catch {
+              $RejectedWithoutMarker = $true
+            }
+            if (-not $RejectedWithoutMarker) {
+              throw "The companion accepted a local GET without the required ORACLE client marker."
+            }
+            Write-Host "Origin-less, marker-protected GET verified; requests without the marker remain rejected."
           } finally {
             if ($Process -and -not $Process.HasExited) {
               Stop-Process -Id $Process.Id -Force
