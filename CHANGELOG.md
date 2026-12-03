@@ -1,3 +1,10 @@
+# ORACLE 1.8.4
+
+- Fixed Creative Studio model downloads on Windows systems where Python's bundled CA file does not include a certificate trusted by Windows.
+- Configured Hugging Face Hub's HTTP client to verify HTTPS using the Windows native certificate store via Truststore; certificate verification remains enabled.
+- Disabled the separate Xet transfer path so the configured trusted HTTP client is consistently used for model downloads.
+- Added a packaged-app CI smoke test that verifies a real HTTPS request to the public Hugging Face model API using the Windows trust store.
+
 # ORACLE 1.8.3
 
 - Fixed Edge Creative Studio connection checks when Edge omits the Origin header on extension-originated GET requests covered by the extension's local host permission.

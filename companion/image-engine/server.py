@@ -3,7 +3,7 @@
 Binds only to 127.0.0.1 and accepts requests only from Chromium extension origins.
 """
 from __future__ import annotations
-import json, os, re, threading, uuid
+import json, os, re, sys, ssl, threading, uuid
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -11,7 +11,10 @@ from urllib.parse import parse_qs, urlsplit
 
 os.environ.setdefault("HF_HUB_DISABLE_TELEMETRY", "1")
 os.environ.setdefault("DO_NOT_TRACK", "1")
-APP_VERSION = "1.8.3"
+# Force the verified HTTP client path so Xet's separate Rust transport cannot
+# bypass the explicitly configured Windows trust-store client.
+os.environ["HF_HUB_DISABLE_XET"] = "1"
+APP_VERSION = "1.8.4"
 HOST, PORT = "127.0.0.1", 8765
 MODEL_ID = "OpenVINO/stable-diffusion-v1-5-int8-ov"
 CLIENT_HEADER, CLIENT_VALUE = "X-ORACLE-Client", "oracle-creative-studio-v1"
@@ -38,18 +41,88 @@ def status_snapshot():
         if snapshot.get("job"):
             snapshot["job"] = dict(snapshot["job"])
         snapshot["service"] = "ORACLE Creative Studio"
-        snapshot["service_version"] = "1.0.0"
+        snapshot["service_version"] = APP_VERSION
         snapshot["model_id"] = MODEL_ID
         snapshot["model_downloaded"] = (MODEL_DIR / "model_index.json").exists()
         snapshot["gallery_count"] = len(list(GALLERY_DIR.glob("*.png")))
         return snapshot
+
+def _configure_huggingface_trust_store():
+    """Return a Hugging Face HTTP client that verifies TLS with Windows' CA store.
+
+    This deliberately keeps certificate verification enabled. It allows Python
+    to trust the same roots that Windows trusts, including locally managed
+    proxy/security roots, rather than relying only on the bundled certifi file.
+    """
+    import truststore
+
+    # This is an application entry point, so install the system SSL integration
+    # before importing Hugging Face Hub or its HTTP stack.
+    truststore.inject_into_ssl()
+    trusted_context = truststore.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+
+    try:
+        # Hugging Face Hub 1.x uses httpx and exposes its selected HTTP client
+        # and factory through huggingface_hub.utils.
+        from huggingface_hub.utils import get_session, httpx, set_client_factory
+
+        def client_factory():
+            return httpx.Client(
+                verify=truststore.SSLContext(ssl.PROTOCOL_TLS_CLIENT),
+                follow_redirects=True,
+                timeout=None,
+            )
+
+        set_client_factory(client_factory)
+        return get_session()
+    except (ImportError, AttributeError):
+        # Compatibility for older Hub 0.x releases, which use Requests.
+        from huggingface_hub import configure_http_backend
+        from requests import Session
+        from requests.adapters import HTTPAdapter
+
+        class WindowsTrustAdapter(HTTPAdapter):
+            def init_poolmanager(self, connections, maxsize, block=False, **kwargs):
+                kwargs["ssl_context"] = trusted_context
+                return super().init_poolmanager(connections, maxsize, block, **kwargs)
+
+            def proxy_manager_for(self, proxy, **kwargs):
+                kwargs["ssl_context"] = trusted_context
+                return super().proxy_manager_for(proxy, **kwargs)
+
+        def backend_factory():
+            session = Session()
+            session.trust_env = True
+            session.mount("https://", WindowsTrustAdapter())
+            return session
+
+        configure_http_backend(backend_factory)
+        return backend_factory()
+
+
+def _certificate_smoke_test():
+    """Exercise the bundled trust-store integration against the public Hub API."""
+    client = _configure_huggingface_trust_store()
+    response = client.get(
+        "https://huggingface.co/api/models/OpenVINO/stable-diffusion-v1-5-int8-ov",
+        timeout=30,
+    )
+    response.raise_for_status()
+    print(
+        "Windows certificate-store HTTPS check passed: "
+        + str(response.status_code)
+        + " from huggingface.co",
+        flush=True,
+    )
+
 
 def setup_worker():
     global _pipeline
     if not _setup_lock.acquire(blocking=False):
         return
     try:
-        update_state(stage="downloading", message="Downloading the OpenVINO INT8 image model from Hugging Face. This is a one-time download; generation stays on this computer.")
+        update_state(stage="downloading", message="Checking Windows trusted certificates, then downloading the OpenVINO INT8 image model from Hugging Face. Certificate verification stays enabled.")
+        _configure_huggingface_trust_store()
         from huggingface_hub import snapshot_download
         MODEL_DIR.parent.mkdir(parents=True, exist_ok=True)
         model_path = Path(snapshot_download(repo_id=MODEL_ID, local_dir=str(MODEL_DIR)))
@@ -355,4 +428,11 @@ def main():
     finally: server.server_close()
 
 if __name__ == "__main__":
-    main()
+    if "--certificate-smoke-test" in sys.argv:
+        try:
+            _certificate_smoke_test()
+        except Exception as error:
+            print("Windows certificate-store HTTPS check failed: " + str(error), file=sys.stderr, flush=True)
+            raise SystemExit(1)
+    else:
+        main()

@@ -5,7 +5,7 @@ This is a **self-contained Windows application** for ORACLE's Creative Studio. I
 ## Hardware and model
 
 - Runtime: OpenVINO GenAI 2026.4.1.0
-- Companion engine: ORACLE 1.8.3
+- Companion engine: ORACLE 1.8.4
 - Model: OpenVINO/stable-diffusion-v1-5-int8-ov
 - Model format: Stable Diffusion 1.5, OpenVINO IR, INT8 compressed weights
 - Initial output: 512 × 512, one image per generation
@@ -22,6 +22,12 @@ The model weights are about 2.3 GB on Hugging Face and are not bundled in the Wi
 4. Open **ORACLE Creative Studio** from the Start Menu. Keep its PowerShell window open while using image generation; close the window or press Ctrl+C to stop the service.
 5. Open the ORACLE dashboard in Microsoft Edge → **Creative Studio** → **Prepare local engine**. The model is downloaded once to %LOCALAPPDATA%\ORACLE\CreativeStudio.
 6. Generate an image. ORACLE tries the Intel GPU first and falls back to CPU if required.
+
+## HTTPS certificate handling
+
+The companion configures Hugging Face downloads to use the Windows native certificate store through Truststore. This keeps normal HTTPS certificate verification enabled while allowing the application to recognise trusted roots already installed for Windows, including approved roots added by a managed network or security product. The bundled app does not disable TLS verification, does not ask you to change Wi-Fi, and does not require a separate Python installation. If the certificate authority presented by a network is not trusted by Windows itself, the connection will still be rejected; ORACLE will report that certificate error rather than bypassing verification.
+
+The download uses the standard Hugging Face HTTP transport so the configured Windows trust context is consistently applied to the model download.
 
 ## Edge connection and security
 
@@ -52,6 +58,7 @@ The model is distributed under the CreativeML Open RAIL-M licence. Review its ca
 - **Cannot connect from Edge:** start ORACLE Creative Studio from the Start Menu and keep the window open. Confirm that no other process is using port 8765.
 - **The application does not start:** check whether Windows reports a missing Microsoft Visual C++ runtime DLL. Install the x64 Redistributable from the link above if needed.
 - **GPU not listed:** update the Intel Iris Xe driver from your laptop manufacturer or Intel. CPU fallback remains available.
+- **SSL certificate verification failed:** this release uses Windows' trusted certificate store with HTTPS verification enabled. Check Windows date/time and whether an approved network/security certificate is installed in Windows. Do not disable certificate verification. If Windows itself does not trust the presented certificate, ask the network or device administrator for the approved CA certificate.
 - **Model download interrupted:** press Prepare local engine again. The Hugging Face snapshot download reuses existing cached files.
 - **Stop the service:** close its PowerShell window or press Ctrl+C.
 

@@ -1,6 +1,6 @@
 {
   "name": "oracle-browser-extension",
-  "version": "1.8.3",
+  "version": "1.8.4",
   "private": true,
   "description": "Build ORACLE for Edge and Chrome with local AI, browser tools and a self-contained OpenVINO image-generation companion.",
   "scripts": {
