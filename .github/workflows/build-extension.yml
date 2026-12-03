@@ -57,7 +57,7 @@ jobs:
       - name: Build self-contained Windows application
         shell: pwsh
         run: |
-          python -m PyInstaller --noconfirm --clean --onedir --console --name ORACLE-Creative-Studio --collect-all openvino --collect-all openvino_genai --collect-all openvino_tokenizers --collect-all huggingface_hub --collect-all PIL --collect-all numpy --collect-all certifi companion/image-engine/server.py
+          python -m PyInstaller --noconfirm --clean --onedir --console --name ORACLE-Creative-Studio --collect-all openvino --collect-all openvino_genai --collect-all openvino_tokenizers --collect-all huggingface_hub --collect-all PIL --collect-all numpy --collect-all certifi --collect-all truststore companion/image-engine/server.py
           if (-not (Test-Path "dist/ORACLE-Creative-Studio/ORACLE-Creative-Studio.exe")) {
             throw "PyInstaller did not produce the standalone Creative Studio executable."
           }
@@ -118,6 +118,12 @@ jobs:
               throw "The companion accepted a local GET without the required ORACLE client marker."
             }
             Write-Host "Origin-less, marker-protected GET verified; requests without the marker remain rejected."
+            # Verify the packaged app can build a trusted TLS connection to Hugging Face
+            # through Windows' native certificate store without disabling verification.
+            & $Exe --certificate-smoke-test
+            if ($LASTEXITCODE -ne 0) {
+              throw "The bundled Windows certificate-store HTTPS check failed."
+            }
           } finally {
             if ($Process -and -not $Process.HasExited) {
               Stop-Process -Id $Process.Id -Force
