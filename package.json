@@ -1,8 +1,8 @@
 {
   "name": "oracle-browser-extension",
-  "version": "1.8.4",
+  "version": "1.9.0",
   "private": true,
-  "description": "Build ORACLE for Edge and Chrome with local AI, browser tools and a self-contained OpenVINO image-generation companion.",
+  "description": "Build ORACLE for Microsoft Edge with integrated background local AI, browser tools and OpenVINO image generation.",
   "scripts": {
     "build": "parcel build manifest.json dashboard.html ai-offscreen.html --config @parcel/config-webextension --dist-dir dist && node postbuild.mjs",
     "verify": "node verify-build.mjs",
