@@ -72,13 +72,13 @@ def main() -> int:
     response = invoke(host, origin)
     if response.get("ok") is not True:
         raise RuntimeError("Native host failed to start Creative Studio: " + str(response.get("error")))
-    if response.get("service_version") != "1.9.0":
+    if response.get("service_version") != "1.9.1":
         raise RuntimeError("Native host started the wrong engine version: " + str(response.get("service_version")))
     if response.get("started") is not True or not response.get("server_pid"):
         raise RuntimeError("Native host did not launch the background image engine itself.")
 
     status = get_status()
-    if not status or status.get("service_version") != "1.9.0":
+    if not status or status.get("service_version") != "1.9.1":
         raise RuntimeError("The background engine did not answer its loopback status endpoint.")
 
     print("Native Messaging origin allow-list: OK")
