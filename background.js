@@ -1,4 +1,4 @@
-/* ORACLE background service worker: keyboard commands and opening the dashboard. Makes no network requests. */
+/* ORACLE background service worker: dashboard, keyboard shortcuts and private local engine startup. */
 const DASH = chrome.runtime.getURL('dashboard.html');
 
 const ORACLE_CREATIVE_NATIVE_HOST = 'com.oracle.creative_studio';
