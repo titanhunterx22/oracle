@@ -1228,7 +1228,7 @@
         chrome.runtime.sendMessage({ type: 'oracle:creative:ensure' }, (response) => {
           const lastError = chrome.runtime.lastError;
           if (lastError) {
-            reject(new Error('ORACLE could not start Creative Studio automatically. Run the 1.9.0 companion installer once, then reopen Edge. ' + lastError.message));
+            reject(new Error('ORACLE could not start Creative Studio automatically. Run the 1.9.1 companion installer once, then reopen Edge. ' + lastError.message));
             return;
           }
           if (!response || response.ok !== true) {
@@ -1275,7 +1275,7 @@
         mode: 'cors'
       });
     } catch (error) {
-      throw new Error('Could not connect to ORACLE Creative Studio in the background. Run the 1.9.0 companion installer, then reopen Edge. ' + (error && error.message ? error.message : ''));
+      throw new Error('Could not connect to ORACLE Creative Studio in the background. Run the 1.9.1 companion installer, then reopen Edge. ' + (error && error.message ? error.message : ''));
     }
     if (options.responseType === 'blob') {
       if (!response.ok) throw new Error('The local gallery could not return this image (' + response.status + ').');
@@ -1315,7 +1315,7 @@
       return data;
     } catch (error) {
       creativeStatus = null;
-      creativeSetMessage('Creative Studio is not connected. Run the ORACLE 1.9.0 companion installer once; after that, Edge starts it automatically.', true);
+      creativeSetMessage('Creative Studio is not connected. Run the ORACLE 1.9.1 companion installer once; after that, Edge starts it automatically.', true);
       $('#creativeEngineDevice').textContent = 'Expected: ORACLE background engine · Native Messaging';
       $('#creativePrepare').disabled = true;
       $('#creativeGenerate').disabled = true;
