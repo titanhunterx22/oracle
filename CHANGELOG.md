@@ -1,3 +1,10 @@
+# ORACLE 1.9.1
+
+- Fixed Native Messaging installation reliability by registering the Edge host explicitly through Windows reg.exe and reading the default registry value back after writing it.
+- Validated the host manifest JSON, executable path and exact allowed extension origin before registration.
+- Detects Edge's NativeMessagingUserLevelHosts policy when user-level host registration is disabled and reports the administrator-controlled blocker instead of claiming installation succeeded.
+- Updated the installer to print the registry path, manifest path, host executable and extension origin after successful verification.
+
 # ORACLE 1.9.0
 
 - Integrated Creative Studio with Microsoft Edge Native Messaging: Edge automatically launches the local OpenVINO engine silently in the background when the browser starts or Creative Studio is opened.
