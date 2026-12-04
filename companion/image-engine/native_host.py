@@ -15,7 +15,6 @@ import struct
 import subprocess
 import sys
 import time
-import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -190,7 +189,8 @@ def main() -> int:
     base_dir = Path(sys.executable).resolve().parent
     expected_origin = "chrome-extension://" + _extension_id(base_dir) + "/"
     caller_origin = _caller_origin()
-    if caller_origin.rstrip("/") != expected_origin.rstrip("/") :
+    if caller_origin.rstrip("/") != expected_origin.rstrip("/"):
+
         _write_message({
             "ok": False,
             "error": "ORACLE Native Messaging rejected an unrecognised extension ID.",
