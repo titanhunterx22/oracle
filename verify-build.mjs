@@ -174,6 +174,10 @@ if (!backgroundSource.includes("chrome.runtime.sendNativeMessage") ||
     !backgroundSource.includes("oracle:creative:ensure")) {
   throw new Error("Edge Native Messaging auto-start or dashboard request bridge is missing.");
 }
+const nativeHostTest = await fs.readFile(path.resolve("scripts/smoke_test_native_host.py"), "utf8");
+if (!nativeHostTest.includes("Native Messaging origin allow-list") || !nativeHostTest.includes("Native Messaging frame protocol")) {
+  throw new Error("The Windows Native Messaging integration smoke test is incomplete.");
+}
 const nativeHostSource = await fs.readFile(path.join(companionRoot, "native_host.py"), "utf8");
 if (!nativeHostSource.includes("chrome-extension://") ||
     !nativeHostSource.includes("DEFAULT_EXTENSION_ID") ||
