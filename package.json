@@ -1,6 +1,6 @@
 {
   "name": "oracle-browser-extension",
-  "version": "1.9.0",
+  "version": "1.9.1",
   "private": true,
   "description": "Build ORACLE for Microsoft Edge with integrated background local AI, browser tools and OpenVINO image generation.",
   "scripts": {

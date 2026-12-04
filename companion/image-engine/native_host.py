@@ -19,7 +19,7 @@ import urllib.request
 from pathlib import Path
 
 HOST_NAME = "com.oracle.creative_studio"
-APP_VERSION = "1.9.0"
+APP_VERSION = "1.9.1"
 DEFAULT_EXTENSION_ID = "bfjcemigihpeohiihfoaabfklpcjipnh"
 CLIENT_HEADER = "X-ORACLE-Client"
 CLIENT_VALUE = "oracle-creative-studio-v1"
@@ -119,7 +119,7 @@ def _start_engine(base_dir: Path) -> dict:
     engine_exe = base_dir / "ORACLE-Creative-Studio" / "ORACLE-Creative-Studio.exe"
     if not engine_exe.is_file():
         raise FileNotFoundError(
-            "The ORACLE Creative Studio engine is missing. Run the 1.9.0 companion installer again."
+            "The ORACLE Creative Studio engine is missing. Run the 1.9.1 companion installer again."
         )
 
     current = _get_status()
@@ -171,7 +171,7 @@ def _start_engine(base_dir: Path) -> dict:
             + service_version
             + ", but ORACLE expects "
             + APP_VERSION
-            + ". Close Edge, run the ORACLE 1.9.0 companion installer again, then reopen Edge."
+            + ". Close Edge, run the ORACLE 1.9.1 companion installer again, then reopen Edge."
         )
 
     return {

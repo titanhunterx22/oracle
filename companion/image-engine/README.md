@@ -1,6 +1,6 @@
-# ORACLE 1.9.0 — integrated Windows background companion
+# ORACLE 1.9.1 — integrated Windows background companion
 
-ORACLE 1.9.0 removes the need to manually open a Command Prompt or PowerShell window for Creative Studio. Microsoft Edge starts the local image engine silently through its Native Messaging host.
+ORACLE 1.9.1 removes the need to manually open a Command Prompt or PowerShell window for Creative Studio. Microsoft Edge starts the local image engine silently through its Native Messaging host.
 
 The companion contains two self-contained Windows executables:
 
@@ -11,20 +11,20 @@ You do not need to install Python, pip, Node.js, or a development environment.
 
 ## Install once
 
-1. Download and extract the complete ORACLE-Creative-Studio-Engine-1.9.0.zip.
+1. Download and extract the complete ORACLE-Creative-Studio-Engine-1.9.1.zip.
 2. Double-click Install-ORACLE-Creative-Studio.bat.
 3. When the installer asks for the Edge ORACLE extension ID, press **Enter** to use the default ID for the current ORACLE unpacked extension. Only type a different ID if the ID shown at edge://extensions is different.
 4. Let the installer finish.
 5. Close all Microsoft Edge windows and reopen Edge.
 
-The installer copies the self-contained engine, writes the Native Messaging host manifest, and registers it under the current Windows user at HKCU\Software\Microsoft\Edge\NativeMessagingHosts\com.oracle.creative_studio. It does not require administrator access. The manifest allows only the specified ORACLE extension ID.
+The installer copies the self-contained engine, validates the Native Messaging host manifest, registers it using Windows reg.exe, reads the registry entry back to verify it, and registers it under the current Windows user at HKCU\Software\Microsoft\Edge\NativeMessagingHosts\com.oracle.creative_studio. It does not require administrator access. The manifest allows only the specified ORACLE extension ID.
 
 After installation, Edge starts the Creative Studio engine automatically at browser startup. Opening Creative Studio or pressing **Check connection** also triggers startup on demand. No terminal window or Start Menu launcher is required.
 
 ## Update from an earlier ORACLE version
 
 1. Update the unpacked ORACLE extension files in the same existing folder and reload ORACLE at edge://extensions.
-2. Extract the new 1.9.0 companion ZIP.
+2. Extract the new 1.9.1 companion ZIP.
 3. Double-click Install-ORACLE-Creative-Studio.bat and press Enter to accept the default extension ID.
 4. Close and reopen Edge.
 
@@ -49,7 +49,7 @@ The companion configures Hugging Face downloads to use the Windows native certif
 
 The extension uses chrome.runtime.sendNativeMessage with the exact host name com.oracle.creative_studio. Microsoft Edge launches the native host as a separate process and communicates over standard input/output using length-prefixed UTF-8 JSON. The native host checks the calling extension origin against the installed extension ID before starting the engine.
 
-The installer registers the host only for the current Windows user. The host manifest's allowed_origins contains a single exact chrome-extension://<extension-id>/ origin; no wildcard origins are used. The image service remains bound to 127.0.0.1, validates its loopback Host and ORACLE client marker, and keeps explicit extension-Origin validation for state-changing requests.
+The installer registers the host only for the current Windows user and stops with a clear error if Edge policy disables user-level Native Messaging. The host manifest's allowed_origins contains a single exact chrome-extension://<extension-id>/ origin; no wildcard origins are used. The image service remains bound to 127.0.0.1, validates its loopback Host and ORACLE client marker, and keeps explicit extension-Origin validation for state-changing requests.
 
 The local engine is independent of Edge after startup. Closing Edge does not necessarily stop an image that is already running; it remains available for the next Edge session. Rebooting Windows stops it normally.
 
@@ -75,7 +75,7 @@ Updating the companion replaces only the application folder. Model and gallery d
 
 - **Native host not found:** rerun Install-ORACLE-Creative-Studio.bat, confirm the extension ID, then fully close and reopen Edge.
 - **Creative Studio did not start:** inspect %LOCALAPPDATA%\ORACLE\CreativeStudio\engine.log.
-- **An older engine is still running:** close all Edge windows, rerun the 1.9.0 installer, and reopen Edge.
+- **An older engine is still running:** close all Edge windows, rerun the 1.9.1 installer, and reopen Edge.
 - **SSL certificate verification failed:** ORACLE uses Windows' trusted certificate store with HTTPS verification enabled. Do not disable certificate verification.
 - **GPU not listed:** update the Intel Iris Xe driver. CPU fallback remains available.
 

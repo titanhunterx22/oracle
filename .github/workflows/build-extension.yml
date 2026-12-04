@@ -134,10 +134,39 @@ jobs:
               Wait-Process -Id $Process.Id -Timeout 10 -ErrorAction SilentlyContinue
             }
           }
+      - name: Install and verify Edge Native Messaging registration
+        shell: pwsh
+        run: |
+          $Stage = Join-Path $env:RUNNER_TEMP "oracle-1.9.1-installer-test"
+          New-Item -ItemType Directory -Force -Path $Stage | Out-Null
+          Copy-Item "companion/image-engine/Install-ORACLE-Creative-Studio.ps1" $Stage
+          Copy-Item "dist/ORACLE-Creative-Studio-Native-Host.exe" $Stage
+          Copy-Item "dist/ORACLE-Creative-Studio" $Stage -Recurse
+          & (Join-Path $Stage "Install-ORACLE-Creative-Studio.ps1") -ExtensionId "bfjcemigihpeohiihfoaabfklpcjipnh"
+          if ($LASTEXITCODE -ne 0) {
+            throw "The Native Messaging installer returned a failure code."
+          }
+          $NativeRoot = Join-Path $env:LOCALAPPDATA "Programs/ORACLE Creative Studio"
+          $HostManifestPath = Join-Path $NativeRoot "com.oracle.creative_studio.json"
+          $HostExePath = Join-Path $NativeRoot "ORACLE-Creative-Studio-Native-Host.exe"
+          $RegistryKeyPath = "HKCU:\Software\Microsoft\Edge\NativeMessagingHosts\com.oracle.creative_studio"
+          if (-not (Test-Path $HostManifestPath) -or -not (Test-Path $HostExePath)) {
+            throw "The installer did not copy the Native Messaging manifest and executable."
+          }
+          $RegisteredManifest = (Get-Item -LiteralPath $RegistryKeyPath).GetValue("")
+          if ($RegisteredManifest -ne $HostManifestPath) {
+            throw "The Edge registry default value does not point to the installed host manifest."
+          }
+          $InstalledManifest = Get-Content -LiteralPath $HostManifestPath -Raw | ConvertFrom-Json
+          if ($InstalledManifest.name -ne "com.oracle.creative_studio" -or $InstalledManifest.allowed_origins[0] -ne "chrome-extension://bfjcemigihpeohiihfoaabfklpcjipnh/") {
+            throw "The installed Native Messaging manifest does not match the expected Edge host and ORACLE extension origin."
+          }
+          Write-Host "Edge Native Messaging registry entry, manifest and executable: verified."
       - name: Smoke-test Edge Native Messaging background launch
         shell: pwsh
         run: |
-          python scripts/smoke_test_native_host.py "dist/ORACLE-Creative-Studio-Native-Host.exe" "dist/ORACLE-Creative-Studio/ORACLE-Creative-Studio.exe"
+          $InstallRoot = Join-Path $env:LOCALAPPDATA "Programs/ORACLE Creative Studio"
+          python scripts/smoke_test_native_host.py (Join-Path $InstallRoot "ORACLE-Creative-Studio-Native-Host.exe") (Join-Path $InstallRoot "ORACLE-Creative-Studio/ORACLE-Creative-Studio.exe")
       - name: Package standalone companion
         shell: pwsh
         run: |
