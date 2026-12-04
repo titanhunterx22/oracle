@@ -1221,6 +1221,29 @@
   const CREATIVE_BASE = 'http://127.0.0.1:8765';
   const CREATIVE_CLIENT = 'oracle-creative-studio-v1';
   let creativeStatus = null, creativeCurrentId = '', creativeCurrentBlob = null, creativeCurrentPrompt = '', creativePreviewUrl = '', creativeGalleryUrls = [];
+  let creativeNativeEnsurePromise = null;
+  async function creativeEnsureNativeEngine() {
+    if (!creativeNativeEnsurePromise) {
+      creativeNativeEnsurePromise = new Promise((resolve, reject) => {
+        chrome.runtime.sendMessage({ type: 'oracle:creative:ensure' }, (response) => {
+          const lastError = chrome.runtime.lastError;
+          if (lastError) {
+            reject(new Error('ORACLE could not start Creative Studio automatically. Run the 1.9.0 companion installer once, then reopen Edge. ' + lastError.message));
+            return;
+          }
+          if (!response || response.ok !== true) {
+            reject(new Error(response && response.error || 'ORACLE Creative Studio did not start in the background.'));
+            return;
+          }
+          resolve(response);
+        });
+      }).catch((error) => {
+        creativeNativeEnsurePromise = null;
+        throw error;
+      });
+    }
+    return creativeNativeEnsurePromise;
+  }
   const creativeStyles = {
     cinematic: 'cinematic composition, atmospheric lighting, rich depth and carefully balanced colour',
     photographic: 'photorealistic photography, natural detail, realistic lighting and material textures',
@@ -1242,6 +1265,7 @@
     if (options.body !== undefined) headers['Content-Type'] = 'application/json';
     let response;
     try {
+      await creativeEnsureNativeEngine();
       response = await fetch(CREATIVE_BASE + path, {
         method: options.method || 'GET',
         headers: headers,
@@ -1251,7 +1275,7 @@
         mode: 'cors'
       });
     } catch (error) {
-      throw new Error('Could not reach the local image engine. Start ORACLE Creative Studio from the Windows Start Menu and keep its window open. ' + (error && error.message ? error.message : ''));
+      throw new Error('Could not connect to ORACLE Creative Studio in the background. Run the 1.9.0 companion installer, then reopen Edge. ' + (error && error.message ? error.message : ''));
     }
     if (options.responseType === 'blob') {
       if (!response.ok) throw new Error('The local gallery could not return this image (' + response.status + ').');
@@ -1291,8 +1315,8 @@
       return data;
     } catch (error) {
       creativeStatus = null;
-      creativeSetMessage('Local engine not connected. Install the companion app and start it from the Windows Start Menu.', true);
-      $('#creativeEngineDevice').textContent = 'Expected: 127.0.0.1:8765 · Edge extension connection';
+      creativeSetMessage('Creative Studio is not connected. Run the ORACLE 1.9.0 companion installer once; after that, Edge starts it automatically.', true);
+      $('#creativeEngineDevice').textContent = 'Expected: ORACLE background engine · Native Messaging';
       $('#creativePrepare').disabled = true;
       $('#creativeGenerate').disabled = true;
       throw error;
