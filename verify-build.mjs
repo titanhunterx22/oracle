@@ -19,7 +19,7 @@ const exists = file => files.includes(path.resolve(root, file));
 if (!exists("manifest.json")) throw new Error("Build output is missing manifest.json");
 const manifest = JSON.parse(await fs.readFile(path.join(root, "manifest.json"), "utf8"));
 if (manifest.manifest_version !== 3) throw new Error("Expected a Manifest V3 extension.");
-if (manifest.version !== "1.8.4") throw new Error("Unexpected extension version: " + manifest.version);
+if (manifest.version !== "1.9.0") throw new Error("Unexpected extension version: " + manifest.version);
 const dictionaryMetaPath = path.join(root, "dictionary-data", "metadata.json");
 let dictionaryMeta;
 try { dictionaryMeta = JSON.parse(await fs.readFile(dictionaryMetaPath, "utf8")); }
@@ -43,6 +43,7 @@ if (!exists("ai-offscreen.html")) throw new Error("Build output is missing the s
 if (!files.some(file => path.basename(file).startsWith("ai-offscreen.") && file.endsWith(".js"))) throw new Error("Build output is missing the bundled offscreen local AI scripts.");
 if (!files.some(file => path.basename(file).startsWith("local-ai-bridge.") && file.endsWith(".js"))) throw new Error("Build output is missing the bundled shared local AI bridge.");
 if (!(manifest.permissions || []).includes("offscreen")) throw new Error("The offscreen permission is required for shared page and dashboard inference.");
+if (!(manifest.permissions || []).includes("nativeMessaging")) throw new Error("The nativeMessaging permission is required for silent Creative Studio startup.");
 if (!(manifest.permissions || []).includes("tabGroups")) throw new Error("The tabGroups permission is required for Smart Tab Manager grouping.");
 const serviceWorkerPath = manifest.background && manifest.background.service_worker;
 if (!serviceWorkerPath || !exists(serviceWorkerPath)) throw new Error("Manifest service worker is missing from the build: " + serviceWorkerPath);
@@ -115,7 +116,7 @@ if (!styleCode.includes(".writing-layout") || !styleCode.includes("#writerDraft"
   throw new Error("The Writing Assistant visual styles are missing from the build.");
 }
 if (!dashboard.includes("dashboard.") && !dashboard.includes("webllm-client.entry")) throw new Error("Dashboard HTML does not appear to reference its bundled application assets.");
-if (!dashboard.includes("VERSION <b>1.8.4</b>")) throw new Error("Dashboard version display is stale.");
+if (!dashboard.includes("VERSION <b>1.9.0</b>")) throw new Error("Dashboard version display is stale.");
 if (!dashboard.includes("dashboard.")) throw new Error("Dashboard application scripts are missing from the built dashboard.");
 const offscreenHtml = await fs.readFile(path.join(root, "ai-offscreen.html"), "utf8");
 if (!offscreenHtml.includes("ai-offscreen.") || !/type="module"/.test(offscreenHtml)) {
@@ -163,10 +164,36 @@ const dashboardSource = await fs.readFile(path.resolve("dashboard.js"), "utf8");
 if (!dashboardSource.includes("127.0.0.1:8765") || !dashboardSource.includes("creativeImprove") || !dashboardSource.includes("creativeRenderGallery")) throw new Error("The dashboard is missing its local image-engine bridge or prompt/gallery controls.");
 if (!localAiSource.includes("image_prompt:") || !dashboardSource.includes("askTask('image_prompt'")) throw new Error("Local Qwen image-prompt enhancement is missing.");
 const companionRoot = path.resolve("companion/image-engine");
-for (const required of ["server.py", "requirements.txt", "README.md", "Install-ORACLE-Creative-Studio.ps1", "Install-ORACLE-Creative-Studio.bat", "Start-ORACLE-Creative-Studio.ps1"]) {
+for (const required of ["server.py", "native_host.py", "requirements.txt", "README.md", "Install-ORACLE-Creative-Studio.ps1", "Install-ORACLE-Creative-Studio.bat"]) {
   try { await fs.access(path.join(companionRoot, required)); } catch { throw new Error("Creative Studio companion file is missing: " + required); }
 }
+const backgroundSource = await fs.readFile(path.resolve("background.js"), "utf8");
+if (!backgroundSource.includes("chrome.runtime.sendNativeMessage") ||
+    !backgroundSource.includes("com.oracle.creative_studio") ||
+    !backgroundSource.includes("chrome.runtime.onStartup") ||
+    !backgroundSource.includes("oracle:creative:ensure")) {
+  throw new Error("Edge Native Messaging auto-start or dashboard request bridge is missing.");
+}
+const nativeHostSource = await fs.readFile(path.join(companionRoot, "native_host.py"), "utf8");
+if (!nativeHostSource.includes("chrome-extension://") ||
+    !nativeHostSource.includes("DEFAULT_EXTENSION_ID") ||
+    !nativeHostSource.includes("CREATE_NO_WINDOW") ||
+    !nativeHostSource.includes("X-ORACLE-Client")) {
+  throw new Error("The secure, silent Native Messaging host implementation is incomplete.");
+}
+const installerSource = await fs.readFile(path.join(companionRoot, "Install-ORACLE-Creative-Studio.ps1"), "utf8");
+if (!installerSource.includes("NativeMessagingHosts") ||
+    !installerSource.includes("allowed_origins") ||
+    !installerSource.includes("chrome-extension://")) {
+  throw new Error("The Windows installer is missing Edge Native Messaging registration.");
+}
+if (!dashboardSource.includes("creativeEnsureNativeEngine")) {
+  throw new Error("Creative Studio does not request automatic background engine startup.");
+}
 const companionServer = await fs.readFile(path.join(companionRoot, "server.py"), "utf8");
+if (!companionServer.includes('APP_VERSION = "1.9.0"')) {
+  throw new Error("The packaged image engine version is not 1.9.0.");
+}
 if (!companionServer.includes("Text2ImagePipeline") || !companionServer.includes("127.0.0.1") || !companionServer.includes("EXTENSION_ORIGIN") || !companionServer.includes("X-ORACLE-Client")) throw new Error("The local OpenVINO image service or extension-origin protections are missing.");
 if (!companionServer.includes("/api/health") || !companionServer.includes("runtime_ready")) throw new Error("The companion frozen-runtime health endpoint is missing.");
 if (!companionServer.includes('"GPU"') || !companionServer.includes('"CPU"')) throw new Error("The companion must support Intel GPU detection and CPU fallback.");
