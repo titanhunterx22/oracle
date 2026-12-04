@@ -1,3 +1,11 @@
+# ORACLE 1.9.0
+
+- Integrated Creative Studio with Microsoft Edge Native Messaging: Edge automatically launches the local OpenVINO engine silently in the background when the browser starts or Creative Studio is opened.
+- Added a self-contained Native Messaging host that verifies the calling extension ID, starts the engine without a visible console, waits for the loopback status endpoint, and exits while the engine continues independently.
+- Added a per-user Edge Native Messaging registration installer with a strict extension-origin allow-list and no administrator requirement.
+- Preserved the existing downloaded image model and gallery across updates; installers stop an older engine before replacing its application files.
+- Added CI coverage for native-message framing, extension-origin allow-list enforcement, silent engine launch, and background service readiness.
+
 # ORACLE 1.8.4
 
 - Fixed Creative Studio model downloads on Windows systems where Python's bundled CA file does not include a certificate trusted by Windows.

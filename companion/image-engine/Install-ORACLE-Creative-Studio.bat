@@ -13,6 +13,6 @@ if not "%ORACLE_INSTALL_EXIT%"=="0" (
   pause
   exit /b %ORACLE_INSTALL_EXIT%
 )
-echo Installation completed. You can now open ORACLE Creative Studio from the Windows Start Menu.
+echo Installation completed. Close and reopen Edge once; ORACLE will start Creative Studio automatically in the background.
 pause
 exit /b 0

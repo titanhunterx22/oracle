@@ -1,5 +1,44 @@
-/* ORACLE background service worker: keyboard commands and opening the dashboard. Makes no network requests. */
+/* ORACLE background service worker: dashboard, keyboard shortcuts and private local engine startup. */
 const DASH = chrome.runtime.getURL('dashboard.html');
+
+const ORACLE_CREATIVE_NATIVE_HOST = 'com.oracle.creative_studio';
+let oracleCreativeNativeStart = null;
+
+function ensureOracleCreativeEngine() {
+  if (oracleCreativeNativeStart) return oracleCreativeNativeStart;
+  oracleCreativeNativeStart = new Promise((resolve, reject) => {
+    chrome.runtime.sendNativeMessage(ORACLE_CREATIVE_NATIVE_HOST, { action: 'start' }, (response) => {
+      const lastError = chrome.runtime.lastError;
+      if (lastError) {
+        reject(new Error(
+          'The ORACLE Creative Studio background host is not installed or registered. ' +
+          'Run the ORACLE 1.9.0 Creative Studio installer once, then reopen Edge. ' +
+          lastError.message
+        ));
+        return;
+      }
+      if (!response || response.ok !== true) {
+        reject(new Error(response && response.error || 'ORACLE Creative Studio could not start in the background.'));
+        return;
+      }
+      resolve(response);
+    });
+  }).catch((error) => {
+    oracleCreativeNativeStart = null;
+    throw error;
+  });
+  return oracleCreativeNativeStart;
+}
+
+// Edge starts the local image engine silently when the browser profile starts.
+// The Native Messaging host exits after its reply; the image engine remains
+// detached, so no Command Prompt or PowerShell window is left open.
+chrome.runtime.onStartup.addListener(() => {
+  ensureOracleCreativeEngine().catch((error) => {
+    console.warn('ORACLE Creative Studio did not auto-start:', error.message);
+  });
+});
+
 
 chrome.commands.onCommand.addListener(async (cmd) => {
   if (cmd !== 'open-palette') return;
@@ -58,6 +97,15 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     if (!response) throw new Error('The shared local AI document did not respond. Reload ORACLE and try again.');
     return response;
   })().then(sendResponse).catch(error => sendResponse({
+    ok: false,
+    error: error && error.message ? error.message : String(error)
+  }));
+  return true;
+});
+
+chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+  if (!msg || msg.type !== 'oracle:creative:ensure') return false;
+  ensureOracleCreativeEngine().then(sendResponse).catch((error) => sendResponse({
     ok: false,
     error: error && error.message ? error.message : String(error)
   }));

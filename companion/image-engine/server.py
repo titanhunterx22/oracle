@@ -14,7 +14,7 @@ os.environ.setdefault("DO_NOT_TRACK", "1")
 # Force the verified HTTP client path so Xet's separate Rust transport cannot
 # bypass the explicitly configured Windows trust-store client.
 os.environ["HF_HUB_DISABLE_XET"] = "1"
-APP_VERSION = "1.8.4"
+APP_VERSION = "1.9.0"
 HOST, PORT = "127.0.0.1", 8765
 MODEL_ID = "OpenVINO/stable-diffusion-v1-5-int8-ov"
 CLIENT_HEADER, CLIENT_VALUE = "X-ORACLE-Client", "oracle-creative-studio-v1"
